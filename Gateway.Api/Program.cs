@@ -1,5 +1,6 @@
 using Azure.Messaging.ServiceBus;
 
+AppContext.SetSwitch("Azure.Experimental.EnableActivitySource", true);
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
