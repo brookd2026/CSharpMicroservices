@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Gateway.Api/Gateway.Api.csproj" />
+  <Project Path="Inventory.Api/Inventory.Api.csproj" />
+  <Project Path="Orchestrator.AppHost/Orchestrator.AppHost.csproj" />
+  <Project Path="ServiceDefaults/ServiceDefaults.csproj" />
+</Solution>
