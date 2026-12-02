@@ -21,6 +21,7 @@ public class OrderConsumer(ServiceBusClient client, ILogger<OrderConsumer> logge
 
                 if (order is null || string.IsNullOrWhiteSpace(order.Sku) || order.Quantity <= 0)
                 {
+                    logger.LogWarning("Invalid order request received: {Body}", body);
                     await args.DeadLetterMessageAsync(
                         args.Message,
                         "InvalidOrderRequest",
