@@ -1,4 +1,7 @@
-﻿using Azure.Messaging.ServiceBus;
+﻿using System.Text.Json;
+using Azure.Messaging.ServiceBus;
+
+public sealed record OrderRequest(string Sku, int Quantity);
 
 public class OrderConsumer(ServiceBusClient client, ILogger<OrderConsumer> logger) : BackgroundService
 {
@@ -9,8 +12,40 @@ public class OrderConsumer(ServiceBusClient client, ILogger<OrderConsumer> logge
         processor.ProcessMessageAsync += async args =>
         {
             var body = args.Message.Body.ToString();
-            logger.LogInformation("Inventory received order event: {OrderPayload}", body);
-            await args.CompleteMessageAsync(args.Message, stoppingToken);
+
+            try
+            {
+                var order = JsonSerializer.Deserialize<OrderRequest>(
+                    body,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                if (order is null || string.IsNullOrWhiteSpace(order.Sku) || order.Quantity <= 0)
+                {
+                    await args.DeadLetterMessageAsync(
+                        args.Message,
+                        "InvalidOrderRequest",
+                        "The order payload did not contain a valid SKU and quantity.",
+                        stoppingToken);
+                    return;
+                }
+
+                logger.LogInformation(
+                    "Inventory received order for {Sku}, quantity {Quantity}",
+                    order.Sku,
+                    order.Quantity);
+
+                await args.CompleteMessageAsync(args.Message, stoppingToken);
+            }
+            catch (JsonException ex)
+            {
+                logger.LogWarning(ex, "Malformed order JSON received");
+
+                await args.DeadLetterMessageAsync(
+                    args.Message,
+                    "InvalidPayload",
+                    ex.Message,
+                    stoppingToken);
+            }
         };
 
         processor.ProcessErrorAsync += args =>

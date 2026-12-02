@@ -31,4 +31,18 @@ app.MapPost("/orders", async (string sku, int quantity, ServiceBusClient sbClien
     return Results.Accepted(value: new { Status = "OrderQueued", Sku = sku, Quantity = quantity });
 });
 
+app.MapPost("/orders/bad", async (ServiceBusClient sbClient) =>
+{
+    await using var sender = sbClient.CreateSender("orders");
+
+    // Deliberately malformed JSON for exercising dead-letter handling.
+    const string payload = "{ \"Sku\": \"BROKEN\", \"Quantity\": }";
+    await sender.SendMessageAsync(new ServiceBusMessage(payload)
+    {
+        ContentType = "application/json"
+    });
+
+    return Results.Accepted(value: new { Status = "MalformedOrderQueued" });
+});
+
 app.Run();
